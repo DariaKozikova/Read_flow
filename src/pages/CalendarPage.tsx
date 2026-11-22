@@ -19,7 +19,7 @@ const statuses = {
 } satisfies Record<CalendarEntry['status'], string>;
 const control =
   'rounded-control border border-border bg-canvas px-3 py-1.5 text-[13px] hover:bg-soft';
-const visibleBookLimit = 2;
+const visibleBookLimit = 1;
 
 function startOfDay(date: Date) {
   return new Date(
@@ -109,15 +109,15 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
 
   return (
     <section
-      className="grid flex-1 content-start items-start gap-5 py-6 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(240px,0.55fr)]"
+      className="calendar-view grid flex-1 content-start items-start gap-x-6 gap-y-4 py-4 @min-[720px]:grid-cols-[minmax(0,1fr)_280px]"
       aria-label="Календар читання"
     >
       <div
-        className="rounded-panel border border-border bg-surface p-4 @min-[720px]:col-span-full"
+        className="calendar-summary border-b border-border pb-3 @min-[720px]:col-span-full"
         aria-label="Підсумок за вибраний місяць"
       >
         {monthly ? (
-          <dl className="m-0 grid grid-cols-3 gap-3">
+          <dl className="m-0 flex flex-wrap gap-x-8 gap-y-2">
             {[
               {
                 label: 'Хвилини за місяць',
@@ -126,9 +126,9 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
               { label: 'Прочитані сторінки', value: monthly.pages },
               { label: 'Дні з читанням', value: monthly.dayCount },
             ].map(({ label, value }) => (
-              <div key={label}>
+              <div key={label} className="flex items-center gap-3">
                 <dt className="text-[12px] text-muted">{label}</dt>
-                <dd className="m-0 text-[24px] font-semibold tabular-nums">
+                <dd className="m-0 min-w-10 rounded-control px-2 py-1 text-center text-[20px] font-bold tabular-nums text-ink">
                   {value}
                 </dd>
               </div>
@@ -145,8 +145,8 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
           </p>
         )}
       </div>
-      <div className="min-w-0 rounded-panel border border-border bg-surface p-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2
             className="m-0 text-[20px] font-semibold capitalize"
             aria-live="polite"
@@ -180,7 +180,7 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
           </div>
         </div>
         <div
-          className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted"
+          className="grid grid-cols-7 border border-border bg-soft py-2 text-center text-[12px] font-semibold text-ink"
           aria-hidden="true"
         >
           {weekdays.map((day) => (
@@ -188,14 +188,20 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
           ))}
         </div>
         <div
-          className="grid grid-cols-7 gap-1"
+          className="calendar-month-grid grid grid-cols-7"
           role="group"
           aria-label="Дні місяця"
         >
           {Array.from({ length: cellCount }, (_, index) => {
             const day = index - offset + 1;
             if (day < 1 || day > days)
-              return <span key={index} aria-hidden="true" />;
+              return (
+                <span
+                  key={index}
+                  className="calendar-day border-b border-r border-border bg-canvas"
+                  aria-hidden="true"
+                />
+              );
             const timestamp = new Date(year, month, day).getTime();
             const dayEntries = entriesByDay.get(timestamp);
             const readingBooks = new Map<number, string>();
@@ -209,7 +215,9 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
               <button
                 key={index}
                 type="button"
-                className="relative aspect-[2/3] w-full min-w-0 overflow-hidden rounded-control border border-solid border-transparent bg-transparent p-0 text-[13px] leading-4 hover:bg-soft aria-[current=date]:border-accent aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-text"
+                className="calendar-day relative w-full min-w-0 overflow-hidden border-0 border-b border-r border-solid border-border bg-surface p-0 text-[12px] leading-4"
+                data-reading={shownBooks.length > 0}
+                data-weekend={index % 7 >= 5}
                 aria-label={
                   dateFormat.format(timestamp) +
                   (bookNames ? `, ${bookNames}` : '')
@@ -218,12 +226,10 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
                 aria-pressed={timestamp === selected}
                 onClick={() => setSelected(timestamp)}
               >
-                <span className="pointer-events-none absolute inset-x-1 top-1 z-10 flex items-start justify-between gap-0.5 tabular-nums">
+                <span className="pointer-events-none absolute inset-x-1 top-0.5 z-10 flex items-start justify-between gap-0.5 tabular-nums">
                   <span
                     className={
-                      shownBooks.length > 0
-                        ? 'rounded-[4px] bg-ink px-1 font-semibold text-canvas'
-                        : 'px-1'
+                      'calendar-day-number rounded-control px-1 font-semibold'
                     }
                   >
                     {day}
@@ -240,7 +246,7 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
                 {shownBooks.length > 0 ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 flex gap-px"
+                    className="absolute inset-0 flex justify-center px-0.5 py-0.5"
                   >
                     {shownBooks.map(([id]) => {
                       const cover = coversByBook.get(id);
@@ -268,12 +274,12 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
         </div>
       </div>
 
-      <div className="min-w-0 rounded-panel border border-border bg-surface p-4">
-        <h2 className="mb-2 text-[17px] font-semibold first-letter:uppercase">
+      <div className="min-w-0 border-t border-border pt-4 @min-[720px]:border-l @min-[720px]:border-t-0 @min-[720px]:pl-5 @min-[720px]:pt-0">
+        <h2 className="mb-3 border-b-4 border-pink pb-3 text-[17px] font-semibold first-letter:uppercase">
           {dateFormat.format(selected)}
         </h2>
         {visibleEntries && !visibleEntries.failed && (
-          <div className="mb-4 grid gap-1.5 rounded-control bg-soft px-3 py-2">
+          <div className="mb-4 grid gap-1.5 border-b border-border pb-3">
             <p className="m-0 text-[13px] font-semibold text-ink">
               Прочитано {readMinutes} хв із {dailyGoal} хв
             </p>
@@ -301,31 +307,40 @@ export function CalendarPage({ dailyGoal }: { dailyGoal: number }) {
         ) : selectedEntries.length === 0 ? (
           <p className="text-[13px]">На цей день записів немає.</p>
         ) : (
-          <ul className="m-0 list-none space-y-2 p-0">
+          <ul className="m-0 max-h-[max(160px,calc(100dvh_-_440px))] list-none space-y-3 overflow-y-auto p-0 pr-1">
             {selectedEntries.map((entry) => (
               <li
                 key={`${entry.status}-${entry.id}`}
-                className="rounded-control bg-canvas px-3 py-2"
+                className="flex items-start gap-3 border-l-2 border-pink py-1 pl-3"
               >
-                <strong className="block wrap-anywhere text-[13px]">
-                  {entry.bookTitle}
-                </strong>
-                <span className="text-[11px] text-muted">
-                  {timeFormat.format(entry.startsAt)} ·{' '}
-                  {entry.status !== 'reading' &&
-                    entry.status !== 'paused' &&
-                    `${minutesFormat.format(entry.minutes)} хв · `}
-                  {statuses[entry.status]}
-                </span>
-                {entry.startPage > 0 && (
-                  <p className="m-0 mt-1 text-[12px]">
-                    {entry.endPage === null
-                      ? `Початкова сторінка: ${entry.startPage}`
-                      : entry.startPage === entry.endPage
-                        ? `Сторінка ${entry.startPage}`
-                        : `Сторінки ${entry.startPage}–${entry.endPage}`}
-                  </p>
+                {coversByBook.get(entry.bookId) && (
+                  <img
+                    src={coversByBook.get(entry.bookId)!}
+                    alt=""
+                    className="h-[90px] w-[60px] shrink-0 object-contain"
+                  />
                 )}
+                <div className="min-w-0">
+                  <strong className="block wrap-anywhere text-[13px]">
+                    {entry.bookTitle}
+                  </strong>
+                  <span className="text-[11px] text-muted">
+                    {timeFormat.format(entry.startsAt)} ·{' '}
+                    {entry.status !== 'reading' &&
+                      entry.status !== 'paused' &&
+                      `${minutesFormat.format(entry.minutes)} хв · `}
+                    {statuses[entry.status]}
+                  </span>
+                  {entry.startPage > 0 && (
+                    <p className="m-0 mt-1 text-[12px]">
+                      {entry.endPage === null
+                        ? `Початкова сторінка: ${entry.startPage}`
+                        : entry.startPage === entry.endPage
+                          ? `Сторінка ${entry.startPage}`
+                          : `Сторінки ${entry.startPage}–${entry.endPage}`}
+                    </p>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

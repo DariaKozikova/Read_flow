@@ -1,5 +1,4 @@
 @layer theme, base, components, utilities;
-/* Preserve Chromium's default heading and form styles by omitting Preflight. */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
@@ -9,7 +8,7 @@
 @theme inline {
   --spacing: 4px;
   --font-sans: 'Nunito Variable', 'Arial', sans-serif;
-  --radius-panel: 8px;
+  --radius-panel: 6px;
   --radius-control: 4px;
   --color-canvas: var(--bg);
   --color-surface: var(--surface);
@@ -21,34 +20,64 @@
   --color-accent-text: var(--accent-text);
   --color-soft: var(--soft);
   --color-input: var(--input);
+  --color-peach: var(--peach);
+  --color-lavender: var(--lavender);
+  --color-mint: var(--mint);
+  --color-sky: var(--sky);
+  --color-pink: var(--pink);
+  --color-success: var(--success);
 }
 
 :root {
   color-scheme: light;
-  --bg: #99a75b;
-  --surface: #fff0c9;
-  --sidebar: #fff0c9;
-  --text: #202217;
-  --muted: #4e5138;
-  --border: #747b4b;
-  --accent: #232719;
-  --accent-text: #fff0c9;
-  --soft: #e5dfad;
-  --input: #fff6dd;
+  --bg: #fbf9ed;
+  --surface: #fffdf3;
+  --sidebar: #eeebaf;
+  --text: #442923;
+  --muted: #79524a;
+  --border: #dfc8b7;
+  --accent: #c33424;
+  --accent-text: #fffdf3;
+  --soft: #eeebaf;
+  --input: #fffef8;
+  --pink: #f8b9c6;
+  --peach: #f8d2b3;
+  --lavender: #e5dcf2;
+  --mint: #d9eade;
+  --sky: #dce8f5;
+  --success: #256344;
+  --status-planned: #f8c99d;
+  --status-reading: #9eb49a;
+  --status-finished: #c92e78;
+  --planned-text: #62340e;
+  --reading-text: #243d27;
+  --paused-text: #755008;
   --shadow: none;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #282e1e;
-  --surface: #343b28;
-  --sidebar: #343b28;
-  --text: #fff0c9;
-  --muted: #c6c7a5;
-  --border: #747b4b;
-  --accent: #edcb75;
-  --accent-text: #232719;
-  --soft: #485234;
-  --input: #2c3322;
+  --bg: #181a20;
+  --surface: #23262e;
+  --sidebar: #23262e;
+  --text: #f0eef4;
+  --muted: #b6b3c3;
+  --border: #41434e;
+  --accent: #c5b5fa;
+  --accent-text: #211b33;
+  --soft: #30333e;
+  --input: #1c1f26;
+  --pink: #423344;
+  --peach: #443a30;
+  --lavender: #36324b;
+  --mint: #293e38;
+  --sky: #2b394b;
+  --success: #a0dfb4;
+  --status-planned: #e8b88a;
+  --status-reading: #99b294;
+  --status-finished: #c92e78;
+  --planned-text: #4c280b;
+  --reading-text: #203723;
+  --paused-text: #f5d78e;
   --shadow: none;
 }
 @layer base {
@@ -79,6 +108,11 @@
   p {
     @apply mt-0;
   }
+  h1,
+  h2,
+  h3 {
+    @apply text-accent;
+  }
   p {
     @apply text-muted;
   }
@@ -103,13 +137,13 @@
   @apply grid place-items-center w-[37px] h-10 text-accent-text bg-accent rounded-control text-[27px];
 }
 .theme-picker {
-  @apply flex p-0.75 gap-0.75 [border:1px_solid_var(--border)] bg-transparent rounded-control;
+  @apply flex p-0.75 gap-0.75 border-0 bg-transparent rounded-control;
 }
 .theme-picker button {
   @apply flex-1 flex items-center justify-center gap-1.75 border-0 bg-transparent text-muted px-3.25 py-2 rounded-control text-[12px];
 }
 .theme-picker button[aria-pressed='true'] {
-  @apply bg-soft text-ink;
+  @apply bg-[var(--pink)] text-ink;
 }
 .avatar {
   @apply grid place-items-center w-[43px] h-[43px] shrink-0 rounded-[50%] [font:28px_Georgia,_serif] text-[#3c573b] bg-[#e4eacb];
@@ -134,6 +168,69 @@
 }
 .primary-button {
   @apply flex items-center justify-center gap-5.5 w-full px-5 py-3.5 border-0 rounded-control bg-accent text-accent-text font-semibold;
+}
+.library-card {
+  @apply border-t-4;
+}
+.library-card[data-status='planned'] {
+  @apply [border-top-color:var(--status-planned)];
+}
+.library-card[data-status='reading'] {
+  @apply [border-top-color:var(--status-reading)];
+}
+.library-card[data-status='paused'] {
+  @apply border-t-soft;
+}
+.library-card[data-status='finished'] {
+  @apply [border-top-color:var(--status-finished)];
+}
+.book-status {
+  @apply inline-flex rounded-control px-2 py-1 text-[12px] font-semibold;
+}
+.book-status[data-status='planned'] {
+  @apply [background-color:var(--status-planned)] [color:var(--planned-text)];
+}
+.book-status[data-status='reading'] {
+  @apply [background-color:var(--status-reading)] [color:var(--reading-text)];
+}
+.book-status[data-status='paused'] {
+  @apply bg-soft [color:var(--paused-text)];
+}
+.book-status[data-status='finished'] {
+  @apply [background-color:var(--status-finished)] text-white;
+}
+.calendar-month-grid {
+  @apply border-l border-border;
+}
+.calendar-day {
+  height: clamp(48px, calc((100dvh - 330px) / 6), 96px);
+}
+.calendar-summary dl > div:nth-child(1) dd {
+  @apply bg-pink;
+}
+.calendar-summary dl > div:nth-child(2) dd {
+  @apply bg-soft;
+}
+.calendar-summary dl > div:nth-child(3) dd {
+  @apply bg-mint;
+}
+.calendar-day[data-weekend='true'] {
+  @apply bg-canvas;
+}
+.calendar-day[data-reading='true'] {
+  @apply bg-peach;
+}
+.calendar-day:hover {
+  @apply bg-soft;
+}
+.calendar-day[aria-pressed='true'] {
+  @apply bg-pink [box-shadow:inset_0_0_0_2px_var(--accent)];
+}
+.calendar-day-number {
+  @apply bg-surface text-ink;
+}
+.calendar-day[aria-current='date'] .calendar-day-number {
+  @apply bg-accent text-accent-text;
 }
 .error,
 .global-error {
