@@ -24,6 +24,19 @@ function load(file, imports = {}) {
   return target.exports;
 }
 const shared = load('src/shared.ts');
+const { createReadingReminders } = load('src/readingReminders.ts');
+const reminders = createReadingReminders();
+assert.deepEqual(reminders(20 * 60_000 - 1, true), []);
+assert.deepEqual(reminders(20 * 60_000, false), []);
+assert.deepEqual(reminders(20 * 60_000, true), ['eyes']);
+assert.deepEqual(reminders(20 * 60_000, true), []);
+assert.deepEqual(reminders(40 * 60_000, true), ['eyes']);
+assert.deepEqual(reminders(45 * 60_000, true), ['stretch']);
+assert.deepEqual(reminders(45 * 60_000, true), []);
+assert.deepEqual(createReadingReminders()(90 * 60_000, true), [
+  'eyes',
+  'stretch',
+]);
 const { summarizeReading } = load('src/readingSummary.ts');
 const firstDay = new Date(2026, 10, 10, 12).getTime();
 const nextDay = new Date(2026, 10, 11, 12).getTime();

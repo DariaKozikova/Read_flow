@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ReadingReminderNotice } from './components/ReadingReminderNotice';
 import type { AccountState, ProfileInput, Theme } from './shared';
 import { AppHeader } from './components/AppHeader';
 import { CalendarPage } from './pages/CalendarPage';
@@ -88,6 +89,7 @@ export function App() {
         />
       ) : (
         <div className="min-h-screen">
+          <ReadingReminderNotice />
           <AppHeader
             profile={account.profile}
             page={page}

@@ -59,6 +59,8 @@ export interface ActiveReading {
   runningSince: number | null;
 }
 export interface ReadingFlowApi {
+  getReadingReminder: () => Promise<'eyes' | 'stretch' | null>;
+  dismissReadingReminder: (reminder: 'eyes' | 'stretch') => Promise<void>;
   getAccount: () => Promise<AccountState>;
   createProfile: (input: ProfileInput) => Promise<AccountState>;
   updateProfile: (input: ProfileInput) => Promise<ProfileInput>;

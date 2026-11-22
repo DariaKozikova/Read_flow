@@ -1,4 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Notification } from 'electron';
+import {
+  createReadingReminders,
+  type ReadingReminder,
+} from './readingReminders';
 import type { NewBookNote } from './shared';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -6,6 +10,9 @@ import { openDatabase } from './database';
 import type { BookDetailsInput, NewBook, ProfileInput, Theme } from './shared';
 
 let database: ReturnType<typeof openDatabase> | undefined;
+let reminderTimer: ReturnType<typeof setInterval> | undefined;
+let checkReminders = createReadingReminders();
+const pendingReminders: ReadingReminder[] = [];
 function createWindow() {
   const window = new BrowserWindow({
     width: 1180,
@@ -41,11 +48,53 @@ else {
         'readingflow.db',
       );
       database = openDatabase(filename);
+      reminderTimer = setInterval(() => {
+        const session = database?.getActiveReading();
+        if (!session) return;
+        const elapsed =
+          session.accumulatedMs +
+          (session.runningSince === null
+            ? 0
+            : Math.max(0, Date.now() - session.runningSince));
+        for (const reminder of checkReminders(
+          elapsed,
+          session.runningSince !== null,
+        )) {
+          if (!pendingReminders.includes(reminder))
+            pendingReminders.push(reminder);
+          if (
+            !BrowserWindow.getAllWindows().some((window) =>
+              window.isFocused(),
+            ) &&
+            Notification.isSupported()
+          ) {
+            new Notification({
+              title: 'ReadingFlow',
+              body:
+                reminder === 'eyes'
+                  ? 'Час дати очам відпочинок.'
+                  : 'Час зробити коротку розминку.',
+            }).show();
+          }
+        }
+      }, 1000);
       const verify = (event: Electron.IpcMainInvokeEvent) => {
         const window = BrowserWindow.fromWebContents(event.sender);
         if (!window || event.senderFrame !== event.sender.mainFrame)
           throw new Error('Недозволений запит.');
       };
+      ipcMain.handle('reading:reminder', (event) => {
+        verify(event);
+        return pendingReminders[0] ?? null;
+      });
+      ipcMain.handle(
+        'reading:dismiss-reminder',
+        (event, reminder: ReadingReminder) => {
+          verify(event);
+          const index = pendingReminders.indexOf(reminder);
+          if (index >= 0) pendingReminders.splice(index, 1);
+        },
+      );
       ipcMain.handle('books:list', (event) => {
         verify(event);
         return database!.listBooks();
@@ -77,12 +126,17 @@ else {
         'reading:start',
         (event, bookId: number, startPage: number) => {
           verify(event);
-          return database!.startReading(bookId, startPage);
+          const session = database!.startReading(bookId, startPage);
+          checkReminders = createReadingReminders();
+          pendingReminders.length = 0;
+          return session;
         },
       );
       ipcMain.handle('reading:finish', (event, endPage: number) => {
         verify(event);
-        return database!.finishReading(endPage);
+        const book = database!.finishReading(endPage);
+        pendingReminders.length = 0;
+        return book;
       });
       ipcMain.handle('reading:pause', (event) => {
         verify(event);
@@ -157,6 +211,7 @@ else {
     });
 }
 app.on('before-quit', () => {
+  if (reminderTimer) clearInterval(reminderTimer);
   database?.close();
   database = undefined;
 });

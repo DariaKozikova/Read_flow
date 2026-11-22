@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { NewBook, ReadingFlowApi } from './shared';
 
 const api: ReadingFlowApi = {
+  getReadingReminder: () => ipcRenderer.invoke('reading:reminder'),
+  dismissReadingReminder: (reminder) =>
+    ipcRenderer.invoke('reading:dismiss-reminder', reminder),
   getActiveReading: () => ipcRenderer.invoke('reading:active'),
   startReading: (bookId, startPage) =>
     ipcRenderer.invoke('reading:start', bookId, startPage),
