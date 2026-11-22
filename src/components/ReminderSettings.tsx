@@ -46,10 +46,7 @@ export function ReminderSettings() {
   }
 
   return (
-    <section
-      className="mt-4 max-w-[640px] rounded-panel border border-border bg-surface p-5"
-      aria-labelledby="reminder-settings-title"
-    >
+    <section className="min-w-0" aria-labelledby="reminder-settings-title">
       <h2
         id="reminder-settings-title"
         className="mb-3 text-[18px] font-semibold"
@@ -73,7 +70,7 @@ export function ReminderSettings() {
         </>
       ) : (
         <form onSubmit={submit} onChange={() => setResult(undefined)}>
-          <fieldset disabled={saving} className="grid gap-4">
+          <fieldset disabled={saving} className="grid gap-0">
             {(
               [
                 {
@@ -90,14 +87,14 @@ export function ReminderSettings() {
             ).map(({ label, enabled, minutes }) => (
               <div
                 key={enabled}
-                className="flex flex-wrap items-center justify-between gap-3"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4"
               >
                 <label className="flex items-center gap-2 text-[14px]">
                   <input
                     type="checkbox"
                     name={enabled}
                     defaultChecked={preferences[enabled]}
-                    className="size-4 accent-accent"
+                    className="size-5 shrink-0 accent-accent"
                   />
                   {label}
                 </label>
@@ -116,7 +113,7 @@ export function ReminderSettings() {
                 </label>
               </div>
             ))}
-            <button className="primary-button w-auto justify-self-start py-2">
+            <button className="primary-button mt-5 w-auto justify-self-start px-4 py-2">
               {saving ? 'Зберігаємо…' : 'Зберегти нагадування'}
             </button>
           </fieldset>
@@ -127,7 +124,7 @@ export function ReminderSettings() {
           {result && (
             <p
               role={result === 'saved' ? 'status' : 'alert'}
-              className="mb-0 mt-2 text-[13px]"
+              className={`mb-0 mt-2 text-[13px] ${result === 'saved' ? 'text-success' : 'text-accent'}`}
             >
               {result === 'saved'
                 ? 'Налаштування збережено.'
