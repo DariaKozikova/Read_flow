@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "types": ["@electron-forge/plugin-vite/forge-vite-env"],
     "target": "ESNext",
     "jsx": "react-jsx",
     "strict": true,

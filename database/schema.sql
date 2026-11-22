@@ -13,16 +13,11 @@ CREATE TABLE IF NOT EXISTS active_session (
     start_page INTEGER NOT NULL
         CHECK (start_page >= 0),
 
-    -- Накопичений активний час до останнього
-    -- запуску або відновлення таймера.
     accumulated_ms INTEGER NOT NULL DEFAULT 0
         CHECK (accumulated_ms >= 0),
 
-    -- Початок поточного відрізка читання.
-    -- Під час паузи значення відсутнє.
     running_since INTEGER,
 
-    -- Останнє збереження стану для відновлення.
     updated_at INTEGER NOT NULL
         CHECK (updated_at >= started_at),
 
@@ -94,7 +89,6 @@ CREATE TABLE IF NOT EXISTS notes (
             OR page_number >= 1
         ),
 
-    -- Час у мілісекундах UTC.
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
         CHECK (updated_at >= created_at),
@@ -109,7 +103,6 @@ CREATE TABLE IF NOT EXISTS planned_sessions (
 
     book_id INTEGER NOT NULL,
 
-    -- Запланований час початку у мілісекундах UTC.
     scheduled_at INTEGER NOT NULL,
 
     duration_minutes INTEGER NOT NULL
@@ -145,13 +138,11 @@ CREATE TABLE IF NOT EXISTS reading_sessions (
 
     book_id INTEGER NOT NULL,
 
-    -- Час початку та завершення у мілісекундах UTC.
     started_at INTEGER NOT NULL,
 
     ended_at INTEGER NOT NULL
         CHECK (ended_at >= started_at),
 
-    -- Активний час читання без пауз.
     duration_ms INTEGER NOT NULL
         CHECK (
             duration_ms >= 0
@@ -226,4 +217,3 @@ CREATE INDEX IF NOT EXISTS idx_sessions_ended
     ON reading_sessions(ended_at);
 INSERT OR IGNORE INTO profile (id) VALUES (1);
 INSERT OR IGNORE INTO settings (id) VALUES (1);
--- Schema version and upgrades are managed by src/database.ts.
