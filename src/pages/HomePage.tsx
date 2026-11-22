@@ -1,7 +1,13 @@
 import { useReadingSummary } from '../useReadingSummary';
 import { CurrentBook } from '../components/CurrentBook';
 
-export function HomePage({ dailyGoal }: { dailyGoal: number }) {
+export function HomePage({
+  dailyGoal,
+  onContinue,
+}: {
+  dailyGoal: number;
+  onContinue: (bookId: number) => void;
+}) {
   const { summary, retry } = useReadingSummary();
 
   const minutes = (summary?.milliseconds ?? 0) / 60_000;
@@ -55,7 +61,7 @@ export function HomePage({ dailyGoal }: { dailyGoal: number }) {
           </>
         )}
       </div>
-      <CurrentBook />
+      <CurrentBook onContinue={onContinue} />
     </section>
   );
 }

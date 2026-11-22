@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import type { Book } from '../shared';
 import { bookStatusLabels } from '../shared';
 
-export function CurrentBook() {
+export function CurrentBook({
+  onContinue,
+}: {
+  onContinue: (bookId: number) => void;
+}) {
   const [book, setBook] = useState<Book | null>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -76,6 +80,13 @@ export function CurrentBook() {
                 value={book.current_page}
               />
             </label>
+            <button
+              type="button"
+              className="primary-button mt-4 w-auto"
+              onClick={() => onContinue(book.id)}
+            >
+              Продовжити читання
+            </button>
           </div>
         </div>
       )}

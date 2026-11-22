@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Book } from '../shared';
 import { maxBookDescriptionLength } from '../shared';
 import { BookCoverPicker } from './BookCoverPicker';
@@ -7,6 +7,19 @@ export function BookForm({ onAdded }: { onAdded: (book: Book) => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [formVersion, setFormVersion] = useState(0);
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+  }, [open]);
+
+  function close() {
+    if (saving) return;
+    dialog.current?.close();
+    setOpen(false);
+    setError('');
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +48,8 @@ export function BookForm({ onAdded }: { onAdded: (book: Book) => void }) {
       form.reset();
       setFormVersion((version) => version + 1);
       onAdded(book);
+      dialog.current?.close();
+      setOpen(false);
     } catch {
       setError('Не вдалося зберегти книгу. Спробуй ще раз.');
     } finally {
@@ -43,56 +58,83 @@ export function BookForm({ onAdded }: { onAdded: (book: Book) => void }) {
   }
 
   return (
-    <form
-      className="mb-5 rounded-panel border border-border bg-surface p-4"
-      aria-labelledby="add-book-title"
-      onSubmit={submit}
-      onInput={() => setError('')}
-    >
-      <h2 id="add-book-title" className="mb-3 text-[17px] font-semibold">
-        Додати книгу
-      </h2>
-      <fieldset
-        disabled={saving}
-        className="grid items-end gap-3 min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px]"
+    <>
+      <button
+        type="button"
+        className="primary-button mb-4 w-auto px-4 py-2 text-[14px]"
+        onClick={() => setOpen(true)}
       >
-        <label className="grid gap-1 text-[13px]">
-          Назва
-          <input name="title" required maxLength={300} />
-        </label>
-        <label className="grid gap-1 text-[13px]">
-          Автор (необов’язково)
-          <input name="author" maxLength={300} />
-        </label>
-        <label className="grid gap-1 text-[13px]">
-          Сторінок
-          <input
-            name="totalPages"
-            type="number"
-            min={1}
-            max={1000000}
-            step={1}
-            required
-          />
-        </label>
-        <label className="grid gap-1 text-[13px] min-[1000px]:col-span-full">
-          Опис (необов’язково)
-          <textarea
-            name="description"
-            rows={3}
-            maxLength={maxBookDescriptionLength}
-          />
-        </label>
-        <BookCoverPicker key={formVersion} />
-        <button className="primary-button min-[1000px]:col-span-full min-[1000px]:w-auto min-[1000px]:justify-self-start">
-          {saving ? 'Зберігаємо…' : 'Зберегти книгу'}
-        </button>
-      </fieldset>
-      {error && (
-        <p role="alert" className="error mb-0 mt-3">
-          {error}
-        </p>
-      )}
-    </form>
+        + Додати книгу
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="add-book-title"
+        className="m-auto max-h-[85vh] w-[520px] max-w-[calc(100%_-_32px)] overflow-y-auto rounded-panel border border-border bg-surface p-5 text-ink backdrop:bg-black/40"
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
+        onClose={() => setOpen(false)}
+      >
+        {open && (
+          <form
+            aria-labelledby="add-book-title"
+            onSubmit={submit}
+            onInput={() => setError('')}
+          >
+            <h2 id="add-book-title" className="mb-3 text-[17px] font-semibold">
+              Додати книгу
+            </h2>
+            <fieldset disabled={saving} className="grid items-end gap-3">
+              <label className="grid gap-1 text-[13px]">
+                Назва
+                <input name="title" required maxLength={300} />
+              </label>
+              <label className="grid gap-1 text-[13px]">
+                Автор (необов’язково)
+                <input name="author" maxLength={300} />
+              </label>
+              <label className="grid gap-1 text-[13px]">
+                Сторінок
+                <input
+                  name="totalPages"
+                  type="number"
+                  min={1}
+                  max={1000000}
+                  step={1}
+                  required
+                />
+              </label>
+              <label className="grid gap-1 text-[13px]">
+                Опис (необов’язково)
+                <textarea
+                  name="description"
+                  rows={3}
+                  maxLength={maxBookDescriptionLength}
+                />
+              </label>
+              <BookCoverPicker key={formVersion} />
+              <div className="flex flex-wrap gap-2">
+                <button className="primary-button w-auto px-4 py-2">
+                  {saving ? 'Зберігаємо…' : 'Зберегти книгу'}
+                </button>
+                <button
+                  type="button"
+                  className="rounded-control border border-border bg-canvas px-4 py-2 text-[13px]"
+                  onClick={close}
+                >
+                  Скасувати
+                </button>
+              </div>
+            </fieldset>
+            {error && (
+              <p role="alert" className="error mb-0 mt-3">
+                {error}
+              </p>
+            )}
+          </form>
+        )}
+      </dialog>
+    </>
   );
 }

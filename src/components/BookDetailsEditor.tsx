@@ -19,8 +19,6 @@ export function BookDetailsEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [selectedCover, setSelectedCover] = useState<File>();
-  const [removeCover, setRemoveCover] = useState(false);
-  const [pickerVersion, setPickerVersion] = useState(0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,9 +42,7 @@ export function BookDetailsEditor({
         description: String(fields.get('description')).trim(),
         cover: selectedCover
           ? new Uint8Array(await selectedCover.arrayBuffer())
-          : removeCover
-            ? null
-            : undefined,
+          : undefined,
       });
       onUpdated(updated);
       setEditing(false);
@@ -63,11 +59,10 @@ export function BookDetailsEditor({
     return (
       <button
         type="button"
-        className={`mt-3 ${buttonClass}`}
+        className={buttonClass}
         onClick={() => {
           setError('');
           setSelectedCover(undefined);
-          setRemoveCover(false);
           setEditing(true);
         }}
       >
@@ -77,7 +72,7 @@ export function BookDetailsEditor({
 
   return (
     <form
-      className="mt-3"
+      className="col-span-full"
       aria-label={`Редагування книги «${book.title}»`}
       onSubmit={submit}
       onInput={() => setError('')}
@@ -140,38 +135,14 @@ export function BookDetailsEditor({
             defaultValue={book.description}
           />
         </label>
-        {!selectedCover && book.coverUrl && !removeCover && (
+        {!selectedCover && book.coverUrl && (
           <img
             src={book.coverUrl}
             alt="Поточна обкладинка"
             className="h-[126px] w-[84px] object-contain"
           />
         )}
-        <BookCoverPicker
-          key={pickerVersion}
-          onSelection={(file) => {
-            setSelectedCover(file);
-            if (file) setRemoveCover(false);
-          }}
-        />
-        {(selectedCover || (book.coverUrl && !removeCover)) && (
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => {
-              setSelectedCover(undefined);
-              setRemoveCover(true);
-              setPickerVersion((value) => value + 1);
-            }}
-          >
-            Прибрати обкладинку
-          </button>
-        )}
-        {removeCover && (
-          <p className="m-0 text-[13px]">
-            Обкладинку буде видалено після збереження.
-          </p>
-        )}
+        <BookCoverPicker onSelection={setSelectedCover} />
         <div className="flex flex-wrap gap-2">
           <button className={buttonClass}>
             {saving ? 'Зберігаємо…' : 'Зберегти'}

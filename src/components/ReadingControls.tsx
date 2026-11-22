@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { ActiveReading, Book } from '../shared';
 import { ReadingTimer } from './ReadingTimer';
 
@@ -19,10 +19,11 @@ export function ReadingControls({
   busy: boolean;
   error: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  onTogglePause: () => void;
+  onTogglePause: () => Promise<boolean>;
   onCancel: () => void;
   onOpen: () => void;
 }) {
+  const [finishing, setFinishing] = useState(false);
   return (
     <>
       {expanded ? (
@@ -32,7 +33,7 @@ export function ReadingControls({
           onSubmit={(event) => void onSubmit(event)}
         >
           {active && <ReadingTimer session={active} />}
-          {active && (
+          {active && !finishing && (
             <button
               type="button"
               className="rounded-control border border-border bg-canvas px-3 py-2 text-[13px] hover:bg-soft"
@@ -42,21 +43,53 @@ export function ReadingControls({
               {active.runningSince === null ? 'Продовжити читання' : 'Пауза'}
             </button>
           )}
-          <label className="grid gap-1 text-[13px]">
-            {active ? 'Кінцева сторінка' : 'Початкова сторінка'}
-            <input
-              name="page"
-              type="number"
-              min={active?.startPage ?? 1}
-              max={book.total_pages}
-              defaultValue={active?.startPage ?? Math.max(1, book.current_page)}
-              required
+          {active && !finishing && (
+            <button
+              type="button"
+              className="primary-button"
               disabled={busy}
-            />
-          </label>
-          <button className="primary-button" disabled={busy}>
-            {active ? 'Завершити читання' : 'Почати читання'}
-          </button>
+              onClick={async () => {
+                if (active.runningSince !== null && !(await onTogglePause()))
+                  return;
+                setFinishing(true);
+              }}
+            >
+              Завершити читання
+            </button>
+          )}
+          {(!active || finishing) && (
+            <>
+              <label className="grid gap-1 text-[13px]">
+                {active
+                  ? 'На якій сторінці ти зупинився?'
+                  : 'Початкова сторінка'}
+                <input
+                  name="page"
+                  type="number"
+                  min={active?.startPage ?? 1}
+                  max={book.total_pages}
+                  defaultValue={
+                    active ? undefined : Math.max(1, book.current_page)
+                  }
+                  autoFocus
+                  required
+                  disabled={busy}
+                />
+              </label>
+              <button className="primary-button" disabled={busy}>
+                {active ? 'Зберегти сесію' : 'Почати читання'}
+              </button>
+            </>
+          )}
+          {active && finishing && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setFinishing(false)}
+            >
+              Повернутися до таймера
+            </button>
+          )}
           {!active && (
             <button type="button" disabled={busy} onClick={() => onCancel()}>
               Скасувати
@@ -74,6 +107,7 @@ export function ReadingControls({
           className="primary-button mt-3"
           disabled={!!active || busy}
           onClick={() => {
+            setFinishing(false);
             onOpen();
           }}
         >

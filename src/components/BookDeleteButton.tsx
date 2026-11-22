@@ -31,10 +31,10 @@ export function BookDeleteButton({
   }
 
   return (
-    <div className="mt-3">
+    <div className={confirming || active ? 'contents' : 'min-w-0'}>
       {confirming ? (
         <div
-          className="grid gap-2 border-t border-border pt-3"
+          className="col-span-full grid gap-2 border-t border-border pt-3"
           role="group"
           aria-label={`Видалення книги «${book.title}»`}
         >
@@ -73,7 +73,7 @@ export function BookDeleteButton({
       ) : (
         <button
           type="button"
-          className={buttonClass}
+          className={`w-full ${buttonClass}`}
           disabled={active}
           onClick={() => setConfirming(true)}
         >
@@ -81,7 +81,7 @@ export function BookDeleteButton({
         </button>
       )}
       {active && (
-        <p className="m-0 mt-1 text-[12px]">
+        <p className="col-span-full m-0 mt-1 text-[12px]">
           Для видалення заверши сесію читання цієї книги.
         </p>
       )}

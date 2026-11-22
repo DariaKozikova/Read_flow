@@ -23,10 +23,12 @@ const collator = new Intl.Collator('uk-UA', {
   numeric: true,
 });
 
-export function LibraryPage() {
+export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
   const [state, setState] = useState<LibraryState>({ status: 'loading' });
   const [query, setQuery] = useState('');
-  const [openedBookId, setOpenedBookId] = useState<number>();
+  const [openedBookId, setOpenedBookId] = useState<number | undefined>(
+    initialBookId,
+  );
   const [statusFilter, setStatusFilter] = useState<BookStatus | 'all'>('all');
   const [sort, setSort] = useState<BookSort>('newest');
   const [attempt, setAttempt] = useState(0);
@@ -64,7 +66,7 @@ export function LibraryPage() {
         if (current) {
           setState({ status: 'loaded', books });
           setActive(session);
-          setReadingBook(session?.bookId);
+          setReadingBook(session?.bookId ?? initialBookId);
         }
       })
       .catch(() => {
@@ -73,7 +75,7 @@ export function LibraryPage() {
     return () => {
       current = false;
     };
-  }, [attempt]);
+  }, [attempt, initialBookId]);
 
   function updateBook(updated: Book) {
     setState((current) =>
@@ -114,7 +116,7 @@ export function LibraryPage() {
   }
 
   async function toggleReadingPause() {
-    if (!active || readingBusy) return;
+    if (!active || readingBusy) return false;
     setReadingError('');
     setReadingBusy(true);
     try {
@@ -123,8 +125,10 @@ export function LibraryPage() {
           ? await window.api.resumeReading()
           : await window.api.pauseReading(),
       );
+      return true;
     } catch {
       setReadingError('Не вдалося змінити стан таймера. Спробуй ще раз.');
+      return false;
     } finally {
       setReadingBusy(false);
     }
@@ -147,7 +151,7 @@ export function LibraryPage() {
             busy={readingBusy}
             error={readingError}
             onSubmit={(event) => void saveReading(event, openedBook.id)}
-            onTogglePause={() => void toggleReadingPause()}
+            onTogglePause={toggleReadingPause}
             onCancel={() => setReadingBook(undefined)}
             onOpen={() => {
               setReadingError('');
@@ -351,7 +355,7 @@ export function LibraryPage() {
                   busy={readingBusy}
                   error={readingError}
                   onSubmit={(event) => void saveReading(event, book.id)}
-                  onTogglePause={() => void toggleReadingPause()}
+                  onTogglePause={toggleReadingPause}
                   onCancel={() => setReadingBook(undefined)}
                   onOpen={() => {
                     setReadingError('');

@@ -12,6 +12,7 @@ export function App() {
   const [account, setAccount] = useState<AccountState | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [page, setPage] = useState<PageId>('home');
+  const [continueBookId, setContinueBookId] = useState<number>();
   const [error, setError] = useState('');
   const [savingTheme, setSavingTheme] = useState(false);
   const [systemDark, setSystemDark] = useState(
@@ -90,7 +91,10 @@ export function App() {
           <AppHeader
             profile={account.profile}
             page={page}
-            onNavigate={setPage}
+            onNavigate={(nextPage) => {
+              setContinueBookId(undefined);
+              setPage(nextPage);
+            }}
             theme={resolvedTheme}
             onThemeChange={changeTheme}
             saving={savingTheme}
@@ -100,11 +104,17 @@ export function App() {
               <h1>{pages[page].title}</h1>
             </header>
             {page === 'home' ? (
-              <HomePage dailyGoal={account.profile.dailyGoalMinutes} />
+              <HomePage
+                dailyGoal={account.profile.dailyGoalMinutes}
+                onContinue={(bookId) => {
+                  setContinueBookId(bookId);
+                  setPage('library');
+                }}
+              />
             ) : page === 'calendar' ? (
               <CalendarPage dailyGoal={account.profile.dailyGoalMinutes} />
             ) : page === 'library' ? (
-              <LibraryPage />
+              <LibraryPage initialBookId={continueBookId} />
             ) : (
               <ProfilePage
                 profile={account.profile}
