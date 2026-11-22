@@ -24,6 +24,26 @@ function load(file, imports = {}) {
   return target.exports;
 }
 const shared = load('src/shared.ts');
+const { estimateReadingTime } = load('src/readingEstimate.ts');
+const estimateBook = { id: 1, total_pages: 100, current_page: 40 };
+assert.equal(estimateReadingTime(estimateBook, [], 30), null);
+assert.deepEqual(
+  estimateReadingTime(
+    estimateBook,
+    [
+      { bookId: 1, status: 'read', startPage: 1, endPage: 11, minutes: 10 },
+      { bookId: 1, status: 'read', startPage: 11, endPage: 41, minutes: 50 },
+      { bookId: 1, status: 'read', startPage: 41, endPage: 41, minutes: 20 },
+      { bookId: 2, status: 'read', startPage: 1, endPage: 99, minutes: 1 },
+    ],
+    30,
+  ),
+  { remainingPages: 60, minutes: 90, days: 3, pagesPerHour: 40 },
+);
+assert.equal(
+  estimateReadingTime({ ...estimateBook, current_page: 100 }, [], 30).minutes,
+  0,
+);
 const { createReadingReminders } = load('src/readingReminders.ts');
 const customReminders = createReadingReminders(
   {
@@ -501,6 +521,30 @@ try {
   assert.equal(fresh.getActiveReading(), null);
   assert.throws(() => fresh.deleteBook(book.id));
   fresh.close();
+  const recoverySession = db.startReading(bookId, 1);
+  const recoveryNow = Date.now;
+  let recoveryElapsed = 30_000;
+  Date.now = () => recoverySession.runningSince + recoveryElapsed;
+  try {
+    db.checkpointReading();
+    db.close();
+    recoveryElapsed += 3_600_000;
+    db = openDatabase(filename);
+    const recovered = db.recoverReading();
+    assert.equal(recovered.runningSince, null);
+    assert.equal(recovered.accumulatedMs, 30_000);
+    assert.deepEqual(db.recoverReading(), recovered);
+    db.resumeReading();
+    recoveryElapsed += 10_000;
+    db.pauseReading();
+    assert.equal(db.getActiveReading().accumulatedMs, 40_000);
+    const previousSessions = db.listBookSessions(bookId);
+    db.cancelReading();
+    assert.equal(db.getActiveReading(), null);
+    assert.deepEqual(db.listBookSessions(bookId), previousSessions);
+  } finally {
+    Date.now = recoveryNow;
+  }
   console.log(
     'PASS: migration, profile validation and persistence, themes, book creation, and calendar entries.',
   );

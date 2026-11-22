@@ -21,7 +21,7 @@ function createWindow() {
     minWidth: 700,
     minHeight: 600,
     title: 'ReadingFlow',
-    backgroundColor: '#99a75b',
+    backgroundColor: '#fbf9ed',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -49,10 +49,12 @@ else {
         'readingflow.db',
       );
       database = openDatabase(filename);
+      database.recoverReading();
       checkReminders = createReadingReminders(
         database.getReminderPreferences(),
       );
       reminderTimer = setInterval(() => {
+        database?.checkpointReading();
         const session = database?.getActiveReading();
         if (!session) return;
         const elapsed =
@@ -142,6 +144,11 @@ else {
       ipcMain.handle('reading:active', (event) => {
         verify(event);
         return database!.getActiveReading();
+      });
+      ipcMain.handle('reading:cancel', (event) => {
+        verify(event);
+        database!.cancelReading();
+        pendingReminders.length = 0;
       });
       ipcMain.handle(
         'reading:start',
@@ -235,6 +242,7 @@ else {
 }
 app.on('before-quit', () => {
   if (reminderTimer) clearInterval(reminderTimer);
+  database?.checkpointReading();
   database?.close();
   database = undefined;
 });

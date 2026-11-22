@@ -10,6 +10,7 @@ export function ReadingControls({
   error,
   onSubmit,
   onTogglePause,
+  onDiscard,
   onCancel,
   onOpen,
 }: {
@@ -20,10 +21,12 @@ export function ReadingControls({
   error: string;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onTogglePause: () => Promise<boolean>;
+  onDiscard: () => void;
   onCancel: () => void;
   onOpen: () => void;
 }) {
   const [finishing, setFinishing] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   return (
     <>
       {expanded ? (
@@ -33,6 +36,47 @@ export function ReadingControls({
           onSubmit={(event) => void onSubmit(event)}
         >
           {active && <ReadingTimer session={active} />}
+          {active?.runningSince === null && !finishing && (
+            <p className="m-0 text-[13px]">
+              Сесія на паузі. Можна продовжити або завершити читання.
+            </p>
+          )}
+          {active &&
+            (confirmDiscard ? (
+              <div className="grid gap-2 border border-border p-3">
+                <p className="m-0 text-[13px]">
+                  Скасувати сесію? Її час і сторінки не потраплять до
+                  статистики.
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    onDiscard();
+                    setConfirmDiscard(false);
+                    setFinishing(false);
+                  }}
+                >
+                  Так, скасувати сесію
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmDiscard(false)}
+                >
+                  Назад
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="text-[13px]"
+                disabled={busy}
+                onClick={() => setConfirmDiscard(true)}
+              >
+                Скасувати сесію
+              </button>
+            ))}
           {active && !finishing && (
             <button
               type="button"

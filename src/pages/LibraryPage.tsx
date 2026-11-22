@@ -3,6 +3,7 @@ import { BookDetailsEditor } from '../components/BookDetailsEditor';
 import { BookDeleteButton } from '../components/BookDeleteButton';
 import { ReadingControls } from '../components/ReadingControls';
 import { BookForm } from '../components/BookForm';
+import { BookStatusBadge } from '../components/BookStatusBadge';
 import { BookPage } from './BookPage';
 import type { ActiveReading, Book, BookStatus } from '../shared';
 import { bookStatusLabels } from '../shared';
@@ -23,7 +24,13 @@ const collator = new Intl.Collator('uk-UA', {
   numeric: true,
 });
 
-export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
+export function LibraryPage({
+  initialBookId,
+  dailyGoal,
+}: {
+  initialBookId?: number;
+  dailyGoal: number;
+}) {
   const [state, setState] = useState<LibraryState>({ status: 'loading' });
   const [query, setQuery] = useState('');
   const [openedBookId, setOpenedBookId] = useState<number | undefined>(
@@ -115,6 +122,21 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
     }
   }
 
+  async function cancelReading() {
+    if (readingBusy) return;
+    setReadingBusy(true);
+    setReadingError('');
+    try {
+      await window.api.cancelReading();
+      setActive(null);
+      setReadingBook(undefined);
+    } catch {
+      setReadingError('Не вдалося скасувати сесію. Спробуй ще раз.');
+    } finally {
+      setReadingBusy(false);
+    }
+  }
+
   async function toggleReadingPause() {
     if (!active || readingBusy) return false;
     setReadingError('');
@@ -143,6 +165,7 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
       <BookPage
         key={openedBook.id}
         book={openedBook}
+        dailyGoal={dailyGoal}
         readingControls={
           <ReadingControls
             book={openedBook}
@@ -152,6 +175,7 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
             error={readingError}
             onSubmit={(event) => void saveReading(event, openedBook.id)}
             onTogglePause={toggleReadingPause}
+            onDiscard={() => void cancelReading()}
             onCancel={() => setReadingBook(undefined)}
             onOpen={() => {
               setReadingError('');
@@ -268,16 +292,23 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
             Книг за вибраними умовами не знайдено.
           </p>
         ) : (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-3 p-0">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] items-stretch gap-3 p-0">
             {filteredBooks.map((book) => (
               <li
                 key={book.id}
-                className="min-w-0 rounded-panel border border-border bg-surface p-4"
+                data-status={
+                  active?.bookId === book.id
+                    ? active.runningSince === null
+                      ? 'paused'
+                      : 'reading'
+                    : book.status
+                }
+                className="library-card flex min-w-0 flex-col rounded-panel border border-border bg-surface p-4"
               >
                 {book.coverUrl && (
                   <button
                     type="button"
-                    className="mb-3 block border-0 bg-transparent p-0"
+                    className="mb-3 block self-start border-0 bg-transparent p-0"
                     aria-label={`Відкрити книгу «${book.title}»`}
                     onClick={() => setOpenedBookId(book.id)}
                   >
@@ -304,18 +335,12 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
                   </p>
                 )}
                 {book.description && (
-                  <p className="mb-3 whitespace-pre-wrap wrap-anywhere text-[13px]">
+                  <p className="mb-3 line-clamp-3 whitespace-pre-wrap wrap-anywhere text-[13px]">
                     {book.description}
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                  <span className="rounded-control bg-soft px-2 py-1 font-medium text-accent">
-                    {active?.bookId === book.id
-                      ? active.runningSince === null
-                        ? 'На паузі'
-                        : 'Читаю зараз'
-                      : bookStatusLabels[book.status]}
-                  </span>
+                <div className="mt-auto flex flex-wrap items-center gap-2 text-[12px]">
+                  <BookStatusBadge book={book} active={active} />
                   <span className="text-muted">
                     {book.current_page} / {book.total_pages} стор.
                   </span>
@@ -329,39 +354,40 @@ export function LibraryPage({ initialBookId }: { initialBookId?: number }) {
                       setStatusFilter('all');
                       updateBook(updated);
                     }}
-                  />
-                  <BookDeleteButton
-                    book={book}
-                    active={active?.bookId === book.id}
-                    onDeleted={(id) => {
-                      setState((current) =>
-                        current.status === 'loaded'
-                          ? {
-                              ...current,
-                              books: current.books.filter(
-                                (item) => item.id !== id,
-                              ),
-                            }
-                          : current,
-                      );
-                      if (readingBook === id) setReadingBook(undefined);
-                    }}
-                  />
+                  >
+                    <BookDeleteButton
+                      book={book}
+                      active={active?.bookId === book.id}
+                      onDeleted={(id) => {
+                        setState((current) =>
+                          current.status === 'loaded'
+                            ? {
+                                ...current,
+                                books: current.books.filter(
+                                  (item) => item.id !== id,
+                                ),
+                              }
+                            : current,
+                        );
+                        if (readingBook === id) setReadingBook(undefined);
+                      }}
+                    />
+                  </BookDetailsEditor>
                 </div>
-                <ReadingControls
-                  book={book}
-                  active={active}
-                  expanded={readingBook === book.id}
-                  busy={readingBusy}
-                  error={readingError}
-                  onSubmit={(event) => void saveReading(event, book.id)}
-                  onTogglePause={toggleReadingPause}
-                  onCancel={() => setReadingBook(undefined)}
-                  onOpen={() => {
+                <button
+                  type="button"
+                  className="primary-button mt-3"
+                  disabled={
+                    readingBusy || (!!active && active.bookId !== book.id)
+                  }
+                  onClick={() => {
                     setReadingError('');
                     setReadingBook(book.id);
+                    setOpenedBookId(book.id);
                   }}
-                />
+                >
+                  {active?.bookId === book.id ? 'Продовжити читання' : 'Читати'}
+                </button>
               </li>
             ))}
           </ul>

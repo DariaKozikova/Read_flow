@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BookNotes } from '../components/BookNotes';
-import { bookStatusLabels, type Book, type CalendarEntry } from '../shared';
+import type { Book, CalendarEntry } from '../shared';
+import { BookStatusBadge } from '../components/BookStatusBadge';
+import { estimateReadingTime } from '../readingEstimate';
 
 const dateFormat = new Intl.DateTimeFormat('uk-UA', {
   dateStyle: 'medium',
@@ -14,10 +16,12 @@ export function BookPage({
   book,
   onBack,
   readingControls,
+  dailyGoal,
 }: {
   book: Book;
   onBack: () => void;
   readingControls: ReactNode;
+  dailyGoal: number;
 }) {
   const [tab, setTab] = useState<'overview' | 'notes' | 'history'>('overview');
   const [sessions, setSessions] = useState<CalendarEntry[] | null>();
@@ -37,6 +41,9 @@ export function BookPage({
       current = false;
     };
   }, [book.id, book, attempt]);
+  const estimate = sessions
+    ? estimateReadingTime(book, sessions, dailyGoal)
+    : null;
 
   return (
     <section className="py-6" aria-label={book.title}>
@@ -47,21 +54,25 @@ export function BookPage({
       >
         ← До бібліотеки
       </button>
-      <div className="rounded-panel border border-border bg-surface p-5">
-        <div className="flex flex-wrap items-start gap-5">
+      <div className="border-b border-border bg-surface p-4 @min-[800px]:p-7">
+        <div className="flex flex-wrap items-start gap-6 @min-[800px]:gap-10">
           {book.coverUrl && (
-            <img
-              src={book.coverUrl}
-              alt=""
-              className="h-[240px] w-[160px] object-contain"
-            />
+            <div className="w-[min(100%,260px)] shrink-0 self-start @min-[800px]:w-[320px]">
+              <img
+                src={book.coverUrl}
+                alt=""
+                className="block aspect-[2/3] w-full object-contain"
+              />
+            </div>
           )}
-          <div className="min-w-0 flex-1 basis-[240px]">
-            <h2 className="mb-1 wrap-anywhere text-[24px] font-bold">
+          <div className="min-w-0 max-w-[640px] flex-1 basis-[300px]">
+            <h2 className="mb-2 wrap-anywhere text-[26px] leading-tight font-bold @min-[800px]:text-[32px]">
               {book.title}
             </h2>
             {book.author && <p className="mb-3 wrap-anywhere">{book.author}</p>}
-            <p className="mb-2 text-[13px]">{bookStatusLabels[book.status]}</p>
+            <div className="mb-2">
+              <BookStatusBadge book={book} />
+            </div>
             <label className="grid gap-2 text-[13px]">
               {book.current_page} із {book.total_pages} сторінок
               <progress
@@ -70,6 +81,62 @@ export function BookPage({
                 className="h-2 w-full accent-accent"
               />
             </label>
+            <div
+              className="mt-4 border-y border-border py-3"
+              aria-label="Прогноз завершення книги"
+            >
+              {sessions === undefined ? (
+                <p className="m-0 text-[13px]" role="status">
+                  Розраховуємо час до завершення…
+                </p>
+              ) : sessions === null ? (
+                <div>
+                  <p className="m-0 text-[13px]">
+                    Не вдалося завантажити дані для прогнозу.
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-1 text-[13px]"
+                    onClick={() => {
+                      setSessions(undefined);
+                      setAttempt((value) => value + 1);
+                    }}
+                  >
+                    Повторити
+                  </button>
+                </div>
+              ) : estimate?.remainingPages === 0 ? (
+                <p className="m-0 text-[14px] font-semibold text-success">
+                  Книгу прочитано
+                </p>
+              ) : estimate ? (
+                <>
+                  <p className="m-0 text-[16px] font-bold text-ink">
+                    До завершення ≈{' '}
+                    {Math.floor(estimate.minutes / 60) > 0
+                      ? `${Math.floor(estimate.minutes / 60)} год `
+                      : ''}
+                    {estimate.minutes % 60 > 0
+                      ? `${estimate.minutes % 60} хв`
+                      : ''}
+                  </p>
+                  <p className="mb-0 mt-1 text-[13px]">
+                    Приблизно {estimate.days} дн. за умови читання цієї книги по{' '}
+                    {dailyGoal} хв щодня.
+                  </p>
+                  <p className="mb-0 mt-1 text-[12px]">
+                    Залишилося {estimate.remainingPages} стор. Середня швидкість
+                    за завершеними сесіями цієї книги —{' '}
+                    {minutesFormat.format(estimate.pagesPerHour!)} стор./год.
+                  </p>
+                </>
+              ) : (
+                <p className="m-0 text-[13px]">
+                  Заверши сесію з прочитаними сторінками, щоб побачити прогноз
+                  часу.
+                </p>
+              )}
+            </div>
             {readingControls}
           </div>
         </div>

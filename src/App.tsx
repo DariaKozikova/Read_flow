@@ -3,7 +3,6 @@ import { ReadingReminderNotice } from './components/ReadingReminderNotice';
 import type { AccountState, ProfileInput, Theme } from './shared';
 import { AppHeader } from './components/AppHeader';
 import { CalendarPage } from './pages/CalendarPage';
-import { HomePage } from './pages/HomePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { SignInPage } from './pages/SignInPage';
@@ -12,8 +11,7 @@ import { pages, type PageId } from './pages/navigation';
 export function App() {
   const [account, setAccount] = useState<AccountState | null>(null);
   const [signedIn, setSignedIn] = useState(false);
-  const [page, setPage] = useState<PageId>('home');
-  const [continueBookId, setContinueBookId] = useState<number>();
+  const [page, setPage] = useState<PageId>('library');
   const [error, setError] = useState('');
   const [savingTheme, setSavingTheme] = useState(false);
   const [systemDark, setSystemDark] = useState(
@@ -93,10 +91,7 @@ export function App() {
           <AppHeader
             profile={account.profile}
             page={page}
-            onNavigate={(nextPage) => {
-              setContinueBookId(undefined);
-              setPage(nextPage);
-            }}
+            onNavigate={setPage}
             theme={resolvedTheme}
             onThemeChange={changeTheme}
             saving={savingTheme}
@@ -105,18 +100,10 @@ export function App() {
             <header className="page-header">
               <h1>{pages[page].title}</h1>
             </header>
-            {page === 'home' ? (
-              <HomePage
-                dailyGoal={account.profile.dailyGoalMinutes}
-                onContinue={(bookId) => {
-                  setContinueBookId(bookId);
-                  setPage('library');
-                }}
-              />
-            ) : page === 'calendar' ? (
+            {page === 'calendar' ? (
               <CalendarPage dailyGoal={account.profile.dailyGoalMinutes} />
             ) : page === 'library' ? (
-              <LibraryPage initialBookId={continueBookId} />
+              <LibraryPage dailyGoal={account.profile.dailyGoalMinutes} />
             ) : (
               <ProfilePage
                 profile={account.profile}

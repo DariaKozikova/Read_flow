@@ -11,6 +11,7 @@ const api: ReadingFlowApi = {
   startReading: (bookId, startPage) =>
     ipcRenderer.invoke('reading:start', bookId, startPage),
   finishReading: (endPage) => ipcRenderer.invoke('reading:finish', endPage),
+  cancelReading: () => ipcRenderer.invoke('reading:cancel'),
   pauseReading: () => ipcRenderer.invoke('reading:pause'),
   resumeReading: () => ipcRenderer.invoke('reading:resume'),
   getAccount: () => ipcRenderer.invoke('account:get'),

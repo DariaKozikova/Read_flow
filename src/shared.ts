@@ -88,6 +88,7 @@ export interface ReadingFlowApi {
   pauseReading: () => Promise<ActiveReading>;
   resumeReading: () => Promise<ActiveReading>;
   finishReading: (endPage: number) => Promise<Book>;
+  cancelReading: () => Promise<void>;
   databaseInfo: () => Promise<{ path: string; tables: number }>;
 }
 export type Theme = 'light' | 'dark' | 'system';

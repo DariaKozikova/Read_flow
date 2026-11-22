@@ -443,6 +443,27 @@ export function openDatabase(filename: string) {
         .all(start, end, start, end) as unknown as CalendarEntry[];
     },
     getActiveReading,
+    checkpointReading: () => {
+      const now = Date.now();
+      db.prepare(
+        `UPDATE active_session
+         SET accumulated_ms = accumulated_ms + MAX(?, updated_at) - running_since,
+             running_since = MAX(?, updated_at), updated_at = MAX(?, updated_at)
+         WHERE id = 1 AND state = 'reading'`,
+      ).run(now, now, now);
+    },
+    recoverReading: () => {
+      db.prepare(
+        `UPDATE active_session SET state = 'paused',
+           accumulated_ms = accumulated_ms + updated_at - running_since,
+           running_since = NULL
+         WHERE id = 1 AND state = 'reading'`,
+      ).run();
+      return getActiveReading();
+    },
+    cancelReading: () => {
+      db.prepare('DELETE FROM active_session WHERE id = 1').run();
+    },
     pauseReading: () => {
       const row = db.prepare(
         `UPDATE active_session

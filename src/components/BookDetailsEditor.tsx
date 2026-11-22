@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { bookStatusLabels, type Book, type BookStatus } from '../shared';
 import { maxBookDescriptionLength } from '../shared';
 import { BookCoverPicker } from './BookCoverPicker';
@@ -10,10 +10,12 @@ export function BookDetailsEditor({
   book,
   onUpdated,
   readingActive,
+  children,
 }: {
   book: Book;
   onUpdated: (book: Book) => void;
   readingActive: boolean;
+  children: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -57,17 +59,20 @@ export function BookDetailsEditor({
 
   if (!editing)
     return (
-      <button
-        type="button"
-        className={buttonClass}
-        onClick={() => {
-          setError('');
-          setSelectedCover(undefined);
-          setEditing(true);
-        }}
-      >
-        Редагувати
-      </button>
+      <>
+        <button
+          type="button"
+          className={buttonClass}
+          onClick={() => {
+            setError('');
+            setSelectedCover(undefined);
+            setEditing(true);
+          }}
+        >
+          Редагувати
+        </button>
+        {children}
+      </>
     );
 
   return (
@@ -143,17 +148,18 @@ export function BookDetailsEditor({
           />
         )}
         <BookCoverPicker onSelection={setSelectedCover} />
-        <div className="flex flex-wrap gap-2">
-          <button className={buttonClass}>
+        <div className="grid grid-cols-3 items-start gap-2">
+          <button className={`min-w-0 px-1! ${buttonClass}`}>
             {saving ? 'Зберігаємо…' : 'Зберегти'}
           </button>
           <button
             type="button"
-            className={buttonClass}
+            className={`min-w-0 px-1! ${buttonClass}`}
             onClick={() => setEditing(false)}
           >
             Скасувати
           </button>
+          {children}
         </div>
       </fieldset>
       {error && (
