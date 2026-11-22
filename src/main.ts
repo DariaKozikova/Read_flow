@@ -4,6 +4,7 @@ import {
   type ReadingReminder,
 } from './readingReminders';
 import type { NewBookNote } from './shared';
+import type { ReminderPreferences } from './shared';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { openDatabase } from './database';
@@ -48,6 +49,9 @@ else {
         'readingflow.db',
       );
       database = openDatabase(filename);
+      checkReminders = createReadingReminders(
+        database.getReminderPreferences(),
+      );
       reminderTimer = setInterval(() => {
         const session = database?.getActiveReading();
         if (!session) return;
@@ -86,6 +90,23 @@ else {
       ipcMain.handle('reading:reminder', (event) => {
         verify(event);
         return pendingReminders[0] ?? null;
+      });
+      ipcMain.handle('reminders:get', (event) => {
+        verify(event);
+        return database!.getReminderPreferences();
+      });
+      ipcMain.handle('reminders:set', (event, input: ReminderPreferences) => {
+        verify(event);
+        database!.setReminderPreferences(input);
+        const session = database!.getActiveReading();
+        const elapsed = session
+          ? session.accumulatedMs +
+            (session.runningSince === null
+              ? 0
+              : Math.max(0, Date.now() - session.runningSince))
+          : 0;
+        checkReminders = createReadingReminders(input, elapsed);
+        pendingReminders.length = 0;
       });
       ipcMain.handle(
         'reading:dismiss-reminder',
@@ -127,7 +148,9 @@ else {
         (event, bookId: number, startPage: number) => {
           verify(event);
           const session = database!.startReading(bookId, startPage);
-          checkReminders = createReadingReminders();
+          checkReminders = createReadingReminders(
+            database!.getReminderPreferences(),
+          );
           pendingReminders.length = 0;
           return session;
         },

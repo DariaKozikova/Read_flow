@@ -1,4 +1,10 @@
 export type BookStatus = 'planned' | 'reading' | 'paused' | 'finished';
+export interface ReminderPreferences {
+  eyesEnabled: boolean;
+  eyesMinutes: number;
+  stretchEnabled: boolean;
+  stretchMinutes: number;
+}
 export interface BookNote {
   id: number;
   bookId: number;
@@ -59,6 +65,8 @@ export interface ActiveReading {
   runningSince: number | null;
 }
 export interface ReadingFlowApi {
+  getReminderPreferences: () => Promise<ReminderPreferences>;
+  setReminderPreferences: (preferences: ReminderPreferences) => Promise<void>;
   getReadingReminder: () => Promise<'eyes' | 'stretch' | null>;
   dismissReadingReminder: (reminder: 'eyes' | 'stretch') => Promise<void>;
   getAccount: () => Promise<AccountState>;

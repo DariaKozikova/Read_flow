@@ -25,6 +25,18 @@ function load(file, imports = {}) {
 }
 const shared = load('src/shared.ts');
 const { createReadingReminders } = load('src/readingReminders.ts');
+const customReminders = createReadingReminders(
+  {
+    eyesEnabled: false,
+    eyesMinutes: 1,
+    stretchEnabled: true,
+    stretchMinutes: 2,
+  },
+  60_000,
+);
+assert.deepEqual(customReminders(120_000, true), []);
+assert.deepEqual(customReminders(180_000, false), []);
+assert.deepEqual(customReminders(180_000, true), ['stretch']);
 const reminders = createReadingReminders();
 assert.deepEqual(reminders(20 * 60_000 - 1, true), []);
 assert.deepEqual(reminders(20 * 60_000, false), []);
@@ -100,6 +112,16 @@ try {
     .run('Наявна книга', 100);
   legacy.close();
   db = openDatabase(filename);
+  const reminderPreferences = {
+    eyesEnabled: false,
+    eyesMinutes: 10,
+    stretchEnabled: true,
+    stretchMinutes: 30,
+  };
+  db.setReminderPreferences(reminderPreferences);
+  assert.throws(() =>
+    db.setReminderPreferences({ ...reminderPreferences, eyesMinutes: 0 }),
+  );
   assert.equal(db.getAccount().profile, null);
   assert.equal(db.listBooks()[0].title, 'Наявна книга');
   assert.equal(db.listBooks()[0].coverUrl, null);
@@ -130,6 +152,7 @@ try {
   assert.throws(() => db.setTheme('invalid'));
   db.close();
   db = openDatabase(filename);
+  assert.deepEqual(db.getReminderPreferences(), reminderPreferences);
   assert.deepEqual(db.getAccount(), { profile, theme: 'dark' });
   assert.throws(() => db.updateProfile({ ...profile, name: ' ' }));
   assert.throws(() => db.updateProfile({ ...profile, dailyGoalMinutes: 0 }));

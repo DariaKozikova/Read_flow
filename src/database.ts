@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import type { ReminderPreferences } from './shared';
 import type { BookNote, NewBookNote } from './shared';
 import type { BookDetailsInput } from './shared';
 import schema from '../database/schema.sql?raw';
@@ -136,6 +137,41 @@ export function openDatabase(filename: string) {
     );
   }
   return {
+    getReminderPreferences: (): ReminderPreferences => {
+      const row = db
+        .prepare(
+          'SELECT eye_reminders_enabled, eye_interval_minutes, stretch_reminders_enabled, stretch_interval_minutes FROM settings WHERE id = 1',
+        )
+        .get()!;
+      return {
+        eyesEnabled: row.eye_reminders_enabled === 1,
+        eyesMinutes: Number(row.eye_interval_minutes),
+        stretchEnabled: row.stretch_reminders_enabled === 1,
+        stretchMinutes: Number(row.stretch_interval_minutes),
+      };
+    },
+    setReminderPreferences: (input: ReminderPreferences) => {
+      if (
+        !input ||
+        typeof input.eyesEnabled !== 'boolean' ||
+        typeof input.stretchEnabled !== 'boolean' ||
+        !Number.isInteger(input.eyesMinutes) ||
+        input.eyesMinutes < 1 ||
+        input.eyesMinutes > 1440 ||
+        !Number.isInteger(input.stretchMinutes) ||
+        input.stretchMinutes < 1 ||
+        input.stretchMinutes > 1440
+      )
+        throw new Error('Вкажи інтервали від 1 до 1440 хвилин.');
+      db.prepare(
+        'UPDATE settings SET eye_reminders_enabled = ?, eye_interval_minutes = ?, stretch_reminders_enabled = ?, stretch_interval_minutes = ? WHERE id = 1',
+      ).run(
+        Number(input.eyesEnabled),
+        input.eyesMinutes,
+        Number(input.stretchEnabled),
+        input.stretchMinutes,
+      );
+    },
     getAccount,
     createProfile: (input: ProfileInput) => {
       if (!validProfileDetails(input) || !avatars.includes(input.avatar))

@@ -2,6 +2,8 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { NewBook, ReadingFlowApi } from './shared';
 
 const api: ReadingFlowApi = {
+  getReminderPreferences: () => ipcRenderer.invoke('reminders:get'),
+  setReminderPreferences: (input) => ipcRenderer.invoke('reminders:set', input),
   getReadingReminder: () => ipcRenderer.invoke('reading:reminder'),
   dismissReadingReminder: (reminder) =>
     ipcRenderer.invoke('reading:dismiss-reminder', reminder),

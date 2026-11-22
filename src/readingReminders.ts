@@ -1,19 +1,30 @@
 export type ReadingReminder = 'eyes' | 'stretch';
+import type { ReminderPreferences } from './shared';
 
-export function createReadingReminders() {
-  let nextEyes = 20 * 60_000;
-  let nextStretch = 45 * 60_000;
+export function createReadingReminders(
+  preferences: ReminderPreferences = {
+    eyesEnabled: true,
+    eyesMinutes: 20,
+    stretchEnabled: true,
+    stretchMinutes: 45,
+  },
+  elapsed = 0,
+) {
+  const eyesInterval = preferences.eyesMinutes * 60_000;
+  const stretchInterval = preferences.stretchMinutes * 60_000;
+  let nextEyes = elapsed + eyesInterval;
+  let nextStretch = elapsed + stretchInterval;
 
   return (elapsedMs: number, running: boolean): ReadingReminder[] => {
     if (!running) return [];
     const reminders: ReadingReminder[] = [];
-    if (elapsedMs >= nextEyes) {
+    if (preferences.eyesEnabled && elapsedMs >= nextEyes) {
       reminders.push('eyes');
-      nextEyes = (Math.floor(elapsedMs / (20 * 60_000)) + 1) * 20 * 60_000;
+      nextEyes = elapsedMs + eyesInterval;
     }
-    if (elapsedMs >= nextStretch) {
+    if (preferences.stretchEnabled && elapsedMs >= nextStretch) {
       reminders.push('stretch');
-      nextStretch = (Math.floor(elapsedMs / (45 * 60_000)) + 1) * 45 * 60_000;
+      nextStretch = elapsedMs + stretchInterval;
     }
     return reminders;
   };

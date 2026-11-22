@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { Avatar } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
 import type { ProfileInput } from '../shared';
@@ -235,6 +236,7 @@ export function ProfilePage({
           </dl>
         )}
       </section>
+      <ReminderSettings />
     </section>
   );
 }
