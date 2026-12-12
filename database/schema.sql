@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS profile (
         CHECK (id = 1),
 
     name TEXT NOT NULL DEFAULT 'Читач',
-    avatar BLOB,
+    avatar TEXT,
 
     daily_goal_minutes INTEGER NOT NULL DEFAULT 30
         CHECK (daily_goal_minutes > 0)

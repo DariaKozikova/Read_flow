@@ -6,6 +6,8 @@ import {
 import type { NewBookNote } from './shared';
 import type { ReminderPreferences } from './shared';
 import path from 'node:path';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { developmentAppId, isVirtualBoxLinux } from './desktopRuntime';
 import started from 'electron-squirrel-startup';
 import { openDatabase } from './database';
 import type { BookDetailsInput, NewBook, ProfileInput, Theme } from './shared';
@@ -14,6 +16,21 @@ let database: ReturnType<typeof openDatabase> | undefined;
 let reminderTimer: ReturnType<typeof setInterval> | undefined;
 let checkReminders = createReadingReminders();
 const pendingReminders: ReadingReminder[] = [];
+if (process.env.READINGFLOW_USER_DATA)
+  app.setPath('userData', process.env.READINGFLOW_USER_DATA);
+if (process.env.READINGFLOW_DISABLE_GPU === '1' || isVirtualBoxLinux())
+  app.disableHardwareAcceleration();
+function logFailure(message: string) {
+  console.error(message);
+  try {
+    const directory = app.getPath('userData');
+    mkdirSync(directory, { recursive: true });
+    appendFileSync(
+      path.join(directory, 'startup.log'),
+      `${new Date().toISOString()} ${message}\n`,
+    );
+  } catch {}
+}
 function createWindow() {
   const window = new BrowserWindow({
     width: 1180,
@@ -32,22 +49,50 @@ function createWindow() {
   window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
-  if (MAIN_WINDOW_VITE_DEV_SERVER_URL)
-    void window.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
-  else
-    void window.loadFile(
-      path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
+  window.webContents.on('preload-error', (_event, _preload, error) =>
+    logFailure(`Preload: ${String(error)}`),
+  );
+  window.webContents.on('render-process-gone', (_event, details) => {
+    logFailure(`Renderer exited: ${details.reason} (${details.exitCode})`);
+    dialog.showErrorBox(
+      'ReadingFlow: вікно завершило роботу',
+      'Перезапусти застосунок. Подробиці записано у startup.log у каталозі даних програми.',
     );
+  });
+  window.webContents.on('console-message', (event) => {
+    if (event.level === 'error') logFailure(`Renderer: ${event.message}`);
+  });
+  const reportLoadFailure = (error: unknown) => {
+    logFailure(`Window load: ${String(error)}`);
+    dialog.showErrorBox(
+      'Не вдалося відкрити ReadingFlow',
+      'Не вдалося завантажити інтерфейс. Перезапусти застосунок. Подробиці записано у startup.log.',
+    );
+  };
+  if (MAIN_WINDOW_VITE_DEV_SERVER_URL)
+    void window
+      .loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL)
+      .catch(reportLoadFailure);
+  else
+    void window
+      .loadFile(
+        path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
+      )
+      .catch(reportLoadFailure);
 }
 if (started) app.quit();
 else {
+  if (process.platform === 'win32' && !app.isPackaged)
+    app.setAppUserModelId(developmentAppId);
   app
     .whenReady()
     .then(() => {
-      const filename = path.join(
-        app.isPackaged ? app.getPath('userData') : app.getAppPath(),
-        'readingflow.db',
-      );
+      const filename =
+        process.env.READINGFLOW_DATABASE ??
+        path.join(
+          app.isPackaged ? app.getPath('userData') : app.getAppPath(),
+          'readingflow.db',
+        );
       database = openDatabase(filename);
       database.recoverReading();
       checkReminders = createReadingReminders(
@@ -74,13 +119,19 @@ else {
             ) &&
             Notification.isSupported()
           ) {
-            new Notification({
+            const notification = new Notification({
               title: 'ReadingFlow',
               body:
                 reminder === 'eyes'
                   ? 'Час дати очам відпочинок.'
                   : 'Час зробити коротку розминку.',
-            }).show();
+            });
+            notification.on('failed', (_event, error) => {
+              logFailure(
+                `Не вдалося показати системне нагадування: ${String(error)}`,
+              );
+            });
+            notification.show();
           }
         }
       }, 1000);

@@ -13,6 +13,7 @@ export function ReadingControls({
   onDiscard,
   onCancel,
   onOpen,
+  onOpenActive,
 }: {
   book: Book;
   active: ActiveReading | null;
@@ -24,9 +25,27 @@ export function ReadingControls({
   onDiscard: () => void;
   onCancel: () => void;
   onOpen: () => void;
+  onOpenActive: () => void;
 }) {
   const [finishing, setFinishing] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  if (active && active.bookId !== book.id)
+    return (
+      <div className="mt-3 grid gap-2">
+        <p className="m-0 text-[13px]" role="status">
+          Уже є незавершена сесія іншої книги. Заверши або скасуй її, щоб почати
+          нову.
+        </p>
+        <button
+          type="button"
+          className="primary-button"
+          disabled={busy}
+          onClick={onOpenActive}
+        >
+          Перейти до поточної сесії
+        </button>
+      </div>
+    );
   return (
     <>
       {expanded ? (
@@ -149,13 +168,13 @@ export function ReadingControls({
         <button
           type="button"
           className="primary-button mt-3"
-          disabled={!!active || busy}
+          disabled={busy}
           onClick={() => {
             setFinishing(false);
             onOpen();
           }}
         >
-          Читати
+          {active ? 'Продовжити читання' : 'Читати'}
         </button>
       )}
     </>

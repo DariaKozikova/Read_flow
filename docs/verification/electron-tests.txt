@@ -1,0 +1,46 @@
+PASS: migration, profile validation and persistence, themes, book creation, and calendar entries.
+✔ scripts\test-database.cjs (541.3168ms)
+✔ forecast: no completed data (1.1294ms)
+✔ forecast: completed book needs zero minutes (1.3131ms)
+✔ forecast: progress beyond total cannot produce a negative estimate (0.0962ms)
+✔ forecast: sums time and pages instead of averaging session rates (0.1284ms)
+✔ forecast: days use unrounded duration (0.0661ms)
+✔ forecast: excludes another book (0.081ms)
+✔ forecast: excludes active session (0.0607ms)
+✔ forecast: excludes paused session (0.0354ms)
+✔ forecast: excludes unknown end (0.0781ms)
+✔ forecast: excludes zero progress (0.0361ms)
+✔ forecast: excludes negative progress (0.044ms)
+✔ forecast: excludes zero duration (0.0327ms)
+✔ forecast: excludes negative duration (0.0938ms)
+✔ forecast: excludes infinite duration (0.1722ms)
+✔ forecast: excludes NaN duration (0.188ms)
+✔ reminders: no notification before threshold (0.1446ms)
+✔ reminders: pause does not consume threshold (0.057ms)
+✔ reminders: intervals advance from actual active time (0.0591ms)
+✔ reminders: simultaneous reminders and no duplicates (0.054ms)
+✔ reminders: both types disabled (0.0422ms)
+✔ reminders: settings start from current elapsed time (0.0531ms)
+✔ migration v2 to v3 preserves profile, book, notes, sessions and converts avatar to TEXT (73.1194ms)
+✔ migration: a future schema version is rejected without modifying data (4.7933ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 552.4358
+ℹ start of coverage report
+ℹ -------------------------------------------------------------------------
+ℹ file                 | line % | branch % | funcs % | uncovered lines
+ℹ -------------------------------------------------------------------------
+ℹ src                  |        |          |         |
+ℹ  database.ts         |  95.50 |    95.00 |  100.00 | 109-111 369 578-600
+ℹ  readingEstimate.ts  | 100.00 |   100.00 |  100.00 |
+ℹ  readingReminders.ts | 100.00 |   100.00 |  100.00 |
+ℹ  readingSummary.ts   | 100.00 |   100.00 |  100.00 |
+ℹ -------------------------------------------------------------------------
+ℹ all files            |  96.06 |    95.90 |  100.00 |
+ℹ -------------------------------------------------------------------------
+ℹ end of coverage report

@@ -1,0 +1,74 @@
+{
+  "measuredAt": "2026-12-12T11:57:34.523Z",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "architecture": "x64",
+    "node": "v24.22.2",
+    "electron": "45.2.3",
+    "sqlite": "3.53.4",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalProcessors": 20,
+    "totalMemoryMiB": 16046
+  },
+  "dataset": {
+    "books": 1000,
+    "completedSessions": 10000,
+    "covers": false,
+    "coverBytes": 0,
+    "warmup": 20
+  },
+  "results": [
+    {
+      "operation": "listBooks: 1000 books without covers",
+      "samples": 200,
+      "medianMs": 1.469,
+      "p95Ms": 1.761,
+      "maximumMs": 15.258
+    },
+    {
+      "operation": "listCalendarEntries: 10000 sessions",
+      "samples": 200,
+      "medianMs": 10.376,
+      "p95Ms": 11.664,
+      "maximumMs": 19.037
+    },
+    {
+      "operation": "listBookSessions: 10 sessions",
+      "samples": 200,
+      "medianMs": 0.059,
+      "p95Ms": 0.074,
+      "maximumMs": 0.081
+    },
+    {
+      "operation": "summarizeReading: 10000 sessions",
+      "samples": 200,
+      "medianMs": 4.258,
+      "p95Ms": 4.706,
+      "maximumMs": 6.622
+    },
+    {
+      "operation": "estimateReadingTime: 10 sessions",
+      "samples": 200,
+      "medianMs": 0.001,
+      "p95Ms": 0.001,
+      "maximumMs": 0.014
+    },
+    {
+      "operation": "start + pause + finish transaction",
+      "samples": 200,
+      "medianMs": 6.908,
+      "p95Ms": 7.718,
+      "maximumMs": 10.824
+    }
+  ],
+  "resources": {
+    "measurementWallMs": 5195.021,
+    "cpuUserMs": 3531,
+    "cpuSystemMs": 704,
+    "rssMiB": 233.12,
+    "heapUsedMiB": 31.24,
+    "databaseBytes": 847872
+  },
+  "limitations": "Warm local database/module benchmark; memory and CPU belong to this Node.js process, not the complete Electron application. IPC, rendering, image loading and cold startup are not measured."
+}

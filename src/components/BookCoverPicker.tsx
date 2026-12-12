@@ -52,7 +52,9 @@ export function BookCoverPicker({
               input.value = '';
               setFile(undefined);
               onSelection?.();
-              setError('Вибери зображення JPG, PNG або WebP розміром до 5 МБ.');
+              setError(
+                'Вибери зображення JPG, PNG або WebP розміром до 5 МіБ.',
+              );
               return;
             }
             setFile(selected);
@@ -61,7 +63,7 @@ export function BookCoverPicker({
         />
       </label>
       <p id={hintId} className="m-0 text-[12px]">
-        JPG, PNG або WebP до 5 МБ.
+        JPG, PNG або WebP до 5 МіБ.
       </p>
       {error && (
         <p className="error m-0" role="alert">

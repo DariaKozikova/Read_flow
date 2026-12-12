@@ -11,6 +11,7 @@ function load(file, imports = {}) {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
     },
   }).outputText;
   const target = { exports: {} };
@@ -24,6 +25,48 @@ function load(file, imports = {}) {
   return target.exports;
 }
 const shared = load('src/shared.ts');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const readingTimer = load('src/components/ReadingTimer.tsx');
+const { ReadingControls } = load('src/components/ReadingControls.tsx', {
+  './ReadingTimer': readingTimer,
+});
+function renderControls(active, expanded) {
+  return renderToStaticMarkup(
+    React.createElement(ReadingControls, {
+      book: { id: 1, total_pages: 160, current_page: 3 },
+      active,
+      expanded,
+      busy: false,
+      error: '',
+      onSubmit() {},
+      onTogglePause: async () => true,
+      onDiscard() {},
+      onCancel() {},
+      onOpen() {},
+      onOpenActive() {},
+    }),
+  );
+}
+const pausedControls = {
+  bookId: 1,
+  startPage: 3,
+  accumulatedMs: 1000,
+  runningSince: null,
+};
+const otherBookControls = renderControls(
+  { ...pausedControls, bookId: 2 },
+  true,
+);
+assert.match(otherBookControls, /Перейти до поточної сесії/);
+assert.doesNotMatch(otherBookControls, /<form|name="page"|role="timer"/);
+const collapsedControls = renderControls(pausedControls, false);
+assert.match(collapsedControls, /Продовжити читання/);
+assert.doesNotMatch(collapsedControls, /disabled/);
+const activeControls = renderControls(pausedControls, true);
+assert.match(activeControls, /Сесія на паузі/);
+assert.match(activeControls, /Завершити читання/);
+assert.match(renderControls(null, true), /Почати читання/);
 const { estimateReadingTime } = load('src/readingEstimate.ts');
 const estimateBook = { id: 1, total_pages: 100, current_page: 40 };
 assert.equal(estimateReadingTime(estimateBook, [], 30), null);
@@ -126,7 +169,9 @@ const filename = path.join(
 let db;
 try {
   const legacy = new DatabaseSync(filename);
-  legacy.exec(schema + '\nPRAGMA user_version = 1;');
+  legacy.exec(
+    schema.replace('avatar TEXT', 'avatar BLOB') + '\nPRAGMA user_version = 1;',
+  );
   legacy
     .prepare('INSERT INTO books (title, total_pages) VALUES (?, ?)')
     .run('Наявна книга', 100);
@@ -216,7 +261,14 @@ try {
       'INSERT INTO planned_sessions (book_id, scheduled_at, duration_minutes) VALUES (?, ?, ?)',
     )
     .run(bookId, start, 45);
-  assert.equal(check.prepare('PRAGMA user_version').get().user_version, 2);
+  assert.equal(check.prepare('PRAGMA user_version').get().user_version, 3);
+  assert.equal(
+    check
+      .prepare('PRAGMA table_info(profile)')
+      .all()
+      .find((column) => column.name === 'avatar').type,
+    'TEXT',
+  );
   assert.equal(
     check.prepare('PRAGMA integrity_check').get().integrity_check,
     'ok',
@@ -544,6 +596,32 @@ try {
     assert.deepEqual(db.listBookSessions(bookId), previousSessions);
   } finally {
     Date.now = recoveryNow;
+  }
+  const beforeRollbackBook = db.listBooks().find((item) => item.id === bookId);
+  const beforeRollbackSessions = db.listBookSessions(bookId);
+  db.startReading(bookId, 1);
+  db.pauseReading();
+  const rollbackProbe = new DatabaseSync(filename);
+  try {
+    rollbackProbe.exec(
+      "CREATE TRIGGER test_failed_book_update BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT, 'test rollback'); END",
+    );
+    assert.throws(() => db.finishReading(11), /test rollback/);
+    assert.deepEqual(db.listBookSessions(bookId), beforeRollbackSessions);
+    assert.deepEqual(
+      db.listBooks().find((item) => item.id === bookId),
+      beforeRollbackBook,
+    );
+    assert.equal(db.getActiveReading().bookId, bookId);
+    rollbackProbe.exec('DROP TRIGGER test_failed_book_update');
+    assert.equal(db.finishReading(11).current_page, 11);
+    assert.equal(db.getActiveReading(), null);
+    assert.equal(
+      db.listBookSessions(bookId).length,
+      beforeRollbackSessions.length + 1,
+    );
+  } finally {
+    rollbackProbe.close();
   }
   console.log(
     'PASS: migration, profile validation and persistence, themes, book creation, and calendar entries.',

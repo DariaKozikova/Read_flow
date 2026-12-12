@@ -103,6 +103,10 @@ export function LibraryPage({
   ) {
     event.preventDefault();
     if (readingBusy) return;
+    if (active && active.bookId !== bookId) {
+      setReadingError('Спочатку заверши або скасуй сесію іншої книги.');
+      return;
+    }
     const page = Number(new FormData(event.currentTarget).get('page'));
     setReadingError('');
     setReadingBusy(true);
@@ -180,6 +184,12 @@ export function LibraryPage({
             onOpen={() => {
               setReadingError('');
               setReadingBook(openedBook.id);
+            }}
+            onOpenActive={() => {
+              if (!active) return;
+              setReadingError('');
+              setReadingBook(active.bookId);
+              setOpenedBookId(active.bookId);
             }}
           />
         }
@@ -377,9 +387,7 @@ export function LibraryPage({
                 <button
                   type="button"
                   className="primary-button mt-3"
-                  disabled={
-                    readingBusy || (!!active && active.bookId !== book.id)
-                  }
+                  disabled={readingBusy}
                   onClick={() => {
                     setReadingError('');
                     setReadingBook(book.id);

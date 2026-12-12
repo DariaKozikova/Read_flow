@@ -50,7 +50,7 @@ function validateCover(cover: Uint8Array | null) {
       cover.length > maxBookCoverBytes ||
       !coverType(cover))
   )
-    throw new Error('Вибери обкладинку JPG, PNG або WebP до 5 МБ.');
+    throw new Error('Вибери обкладинку JPG, PNG або WebP до 5 МіБ.');
 }
 
 function validateDescription(description: unknown) {
@@ -83,7 +83,7 @@ export function openDatabase(filename: string) {
     const version = db.prepare('PRAGMA user_version').get() as {
       user_version: number;
     };
-    if (version.user_version > 2)
+    if (version.user_version > 3)
       throw new Error('Цю базу створено новішою версією ReadingFlow.');
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -93,7 +93,22 @@ export function openDatabase(filename: string) {
           'ALTER TABLE profile ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0 CHECK (onboarding_completed IN (0, 1));',
         );
       }
-      db.exec('PRAGMA user_version = 2;');
+      if (version.user_version < 3) {
+        db.exec(`
+          CREATE TABLE profile_v3 (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            name TEXT NOT NULL DEFAULT 'Читач',
+            avatar TEXT,
+            daily_goal_minutes INTEGER NOT NULL DEFAULT 30 CHECK (daily_goal_minutes > 0),
+            onboarding_completed INTEGER NOT NULL DEFAULT 0 CHECK (onboarding_completed IN (0, 1))
+          );
+          INSERT INTO profile_v3 (id, name, avatar, daily_goal_minutes, onboarding_completed)
+            SELECT id, name, CAST(avatar AS TEXT), daily_goal_minutes, onboarding_completed FROM profile;
+          DROP TABLE profile;
+          ALTER TABLE profile_v3 RENAME TO profile;
+        `);
+      }
+      db.exec('PRAGMA user_version = 3;');
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
