@@ -13,7 +13,6 @@ module.exports = function sourceState() {
     'vite.renderer.config.mts',
     'index.html',
     'tsconfig.json',
-    '.github/workflows/verify.yml',
   ];
   function walk(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
