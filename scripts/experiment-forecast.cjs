@@ -140,8 +140,9 @@ const report = {
   winner: results.reduce((a, b) => (a.maeMinutes < b.maeMinutes ? a : b))
     .method,
 };
+fs.mkdirSync('test-results', { recursive: true });
 fs.writeFileSync(
-  'docs/forecast-experiment.json',
+  'test-results/forecast-experiment.json',
   JSON.stringify(report, null, 2) + '\n',
 );
 console.table(

@@ -67,7 +67,6 @@ ReadingFlow обліковує читання; текст книги корис�
 | `src/styles/`                           | Палітри й спільні стилі                                                |
 | `scripts/test-database.cjs`             | Автоматичні перевірки даних і розрахунків                              |
 | `forge.config.mts`, `vite.*.config.mts` | Пакування та збирання процесів Electron                                |
-| `docs/testing.md`                       | Тест-кейси й документація тестування                                   |
 | `screenshots/`                          | Приклади інтерфейсу                                                    |
 
 ## ▶️ Як запустити проєкт з нуля
@@ -119,7 +118,7 @@ npm start
 | `npm run package`       | Створення папки застосунку в `out/`                         |
 | `npm run make`          | Створення дистрибутива для поточної платформи               |
 
-Налаштовано Squirrel для Windows, ZIP для macOS, DEB і RPM для Linux. Для Linux-пакетів потрібні системні інструменти відповідного формату: `dpkg`/`fakeroot` або `rpmbuild`. Пакети слід збирати й перевіряти на цільовій ОС. Тест-кейси наведено в [документації тестування](docs/testing.md).
+Налаштовано Squirrel для Windows, ZIP для macOS, DEB і RPM для Linux. Для Linux-пакетів потрібні системні інструменти відповідного формату: `dpkg`/`fakeroot` або `rpmbuild`. Пакети слід збирати й перевіряти на цільовій ОС.
 
 ## 💾 Зберігання даних
 
@@ -253,4 +252,4 @@ npm install --no-save --package-lock=false "@rolldown/binding-linux-x64-gnu@$ROL
 
 ## Повторна перевірка у середовищі Electron
 
-`npm run verify:electron` запускає 24 тести з покриттям чотирьох модулів і два вимірювання швидкодії (без обкладинок та з ними), використовуючи вбудований Node.js Electron. Звіти: `test-results/electron-<platform>-<arch>/`. У Windows 12.12.2026 перевірено Node.js 24.22.2, SQLite 3.53.4; усі тести пройдено. [Методика та результати](docs/performance.md).
+`npm run verify:electron` запускає 24 тести з покриттям чотирьох модулів і два вимірювання швидкодії (без обкладинок та з ними), використовуючи вбудований Node.js Electron. Звіти: `test-results/electron-<platform>-<arch>/`. У Windows 12.12.2026 перевірено Node.js 24.22.2, SQLite 3.53.4; усі тести пройдено.

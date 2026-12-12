@@ -162,17 +162,16 @@ try {
   console.table(results);
   console.log(JSON.stringify(report.resources, null, 2));
   if (process.argv.includes('--save')) {
+    const reportDirectory =
+      process.env.READINGFLOW_REPORT_DIR || 'test-results';
+    fs.mkdirSync(reportDirectory, { recursive: true });
     fs.writeFileSync(
-      process.env.READINGFLOW_REPORT_DIR
-        ? path.join(
-            process.env.READINGFLOW_REPORT_DIR,
-            withCovers
-              ? 'performance-covers-results.json'
-              : 'performance-results.json',
-          )
-        : withCovers
-          ? 'docs/performance-covers-results.json'
-          : 'docs/performance-results.json',
+      path.join(
+        reportDirectory,
+        withCovers
+          ? 'performance-covers-results.json'
+          : 'performance-results.json',
+      ),
       `${JSON.stringify(report, null, 2)}\n`,
     );
   }
