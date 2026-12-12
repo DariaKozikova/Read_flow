@@ -22,7 +22,6 @@
     "lint": "oxlint && oxfmt --check",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "typecheck": "tsc --noEmit",
-    "experiment:forecast": "node scripts/experiment-forecast.cjs",
     "notifications:test": "electron scripts/test-notifications.cjs",
     "test:e2e": "node scripts/build-e2e.mjs && node --test scripts/test-e2e.cjs",
     "verify:platform": "node scripts/verify-platform.cjs",
